@@ -46,9 +46,9 @@ def tex_mat(name, tex, scale=0.5, tint=None, tint_low=None, split_z=None, rough=
     m = bpy.data.materials.new(name); m.use_nodes = True
     nt = m.node_tree; N = nt.nodes; L = nt.links
     bsdf = N['Principled BSDF']
-    tc = N.new('ShaderNodeTexCoord'); mp = N.new('ShaderNodeMapping')
+    tc = N.new('ShaderNodeNewGeometry'); mp = N.new('ShaderNodeMapping')   # v7: world-space mapping (no stretch on scaled boxes)
     mp.inputs['Scale'].default_value = (scale, scale, scale)
-    L.new(tc.outputs['Object'], mp.inputs['Vector'])
+    L.new(tc.outputs['Position'], mp.inputs['Vector'])
     def img(fn, color=True):
         n = N.new('ShaderNodeTexImage'); n.image = bpy.data.images.load(f'{A}/t/{tex}/{fn}.jpg')
         if not color: n.image.colorspace_settings.name = 'Non-Color'
@@ -182,11 +182,18 @@ def city_mat(name, wall_tex=True):
     wn = N.new('ShaderNodeTexWhiteNoise'); wn.noise_dimensions = '3D'; L.new(cv.outputs[0], wn.inputs['Vector'])
     lit = math('GREATER_THAN', wn.outputs['Value'], 0.6)
     ramp = N.new('ShaderNodeValToRGB'); L.new(wn.outputs['Value'], ramp.inputs[0])
-    ramp.color_ramp.elements[0].position = 0.6; ramp.color_ramp.elements[0].color = (1.0, 0.55, 0.25, 1)
-    ramp.color_ramp.elements[1].position = 1.0; ramp.color_ramp.elements[1].color = (0.55, 0.7, 1.0, 1)
+    ramp.color_ramp.elements[0].position = 0.6; ramp.color_ramp.elements[0].color = (1.0, 0.45, 0.16, 1)
+    ramp.color_ramp.elements[1].position = 1.0; ramp.color_ramp.elements[1].color = (1.0, 0.8, 0.5, 1)
     ems = N.new('ShaderNodeValue'); ems.name = 'EMS'; ems.outputs[0].default_value = 0.9
     var = math('ADD', 0.25, math('MULTIPLY', math('FRACT', math('MULTIPLY', wn.outputs['Value'], 7.31)), 0.9))
     strength = math('MULTIPLY', math('MULTIPLY', math('MULTIPLY', win, lit), ems.outputs[0]), var)
+    # v7: curtains / blinds - break each lit window with soft vertical folds and a darker lower half
+    nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.2; nz.inputs['Detail'].default_value = 1.0
+    sv = N.new('ShaderNodeCombineXYZ'); L.new(math('MULTIPLY', math('ADD', sep.outputs['X'], sep.outputs['Y']), 3.0), sv.inputs[0]); L.new(oi.outputs['Random'], sv.inputs[1]); L.new(math('MULTIPLY', vz, 0.3), sv.inputs[2])
+    L.new(sv.outputs[0], nz.inputs['Vector'])
+    curt = math('ADD', 0.25, math('MULTIPLY', nz.outputs['Fac'], 1.1))
+    curt = math('MULTIPLY', curt, math('ADD', 0.55, math('MULTIPLY', fv, 0.75)))
+    strength = math('MULTIPLY', strength, curt)
     # v7: some windows are TVs - cold blue light flickering per window over time
     tvt = N.new('ShaderNodeValue'); tvt.name = 'TVT'; tvt.outputs[0].default_value = 0.0
     cv2 = N.new('ShaderNodeVectorMath'); cv2.operation = 'SCALE'; L.new(cv.outputs[0], cv2.inputs[0]); cv2.inputs['Scale'].default_value = 1.37
@@ -575,7 +582,7 @@ for k in range(6):
 # phone (screen glows) + ashtray on nightstand
 ph = bx((OX + 0.25, 4.25, n2hi.z + 0.005), (0.075, 0.155, 0.009), flat_mat('phone', (0.02, 0.02, 0.02), 0.2), 'phone')
 quad('screen', [(OX + 0.218, 4.18, n2hi.z + 0.0101), (OX + 0.282, 4.18, n2hi.z + 0.0101), (OX + 0.282, 4.32, n2hi.z + 0.0101), (OX + 0.218, 4.32, n2hi.z + 0.0101)],
-     emit_mat('scr', (0.75, 0.85, 1.0), 3.0))
+     emit_mat('scr', (0.55, 0.7, 1.0), 1.1))
 cyl('ashtray', (OX + 0.5, 4.2, n2hi.z + 0.015), 0.065, 0.03, flat_mat('ash', (0.1, 0.11, 0.12), 0.15), 24)
 for k in range(4):
     b_ = cyl('butt', (OX + 0.48 + 0.02 * k, 4.19 + 0.012 * (k % 2), n2hi.z + 0.035), 0.0045, 0.03, flat_mat('buttw', (0.85, 0.8, 0.7), 0.6), 8)
@@ -669,7 +676,7 @@ bmo = bpy.data.objects.new('balfill', bm_); bmo.location = (-1.0, RY1 + 0.6, 2.0
 # city windows fade out at "سیاهی ریشه کرده"
 for m in (M_CITY, M_CITYFAR):
     v = m.node_tree.nodes['EMS'].outputs[0]
-    for (t, e) in [(0, 0.9), (292.0, 0.9), (297.5, 0.28)]:
+    for (t, e) in [(0, 0.62), (292.0, 0.62), (297.5, 0.2)]:
         v.default_value = e; v.keyframe_insert('default_value', frame=int(round((t - T0) * FPS)) + 1)
 
 for m in (M_CITY, M_CITYFAR):
@@ -712,6 +719,9 @@ for k, (x, y) in enumerate([(-1.0, 100.6), (0.95, 101.6), (0.0, 103.2)]):
 lead((-0.75, 109.55, Z0), 0, 'headdown', 125.5, 142.0, 'lead_cage')
 lead((OX + 0.92, 2.55, BED_TOP2 - 0.8), 90, 'sitbed', 142.0, 188.5, 'lead_bed')
 lead((OX + 3.2, 24.8, 0.0), 0, 'smoke', 188.5, 214.0, 'lead_roof')
+for _p, _e, _c in [((OX + 3.4, 26.4, 2.3), 160, (0.55, 0.7, 1.0)), ((OX + 5.2, 24.2, 1.2), 25, (1.0, 0.6, 0.35))]:
+    _L = bpy.data.lights.new('roofrim', 'POINT'); _L.energy = _e; _L.color = _c; _L.shadow_soft_size = 0.2
+    _o = bpy.data.objects.new('roofrim', _L); _o.location = _p; sc.collection.objects.link(_o)
 lead((OX + 3.1, 33.35, 0.0), 0, 'rail', 214.0, 300.0, 'lead_parapet')
 lead((101.9, 337.4, -3.0), 0, 'stand', 326.0, 400.0, 'lead_end')
 
@@ -768,6 +778,12 @@ phrase([['شماره', 'یک'], ['بیداره']], [18.67, 19.05, 19.19], (RX1, 
 phrase([['شب', 'که', 'میشه'], ['بگو،']], [20.78, 21.27, 21.47, 22.23], (RX0, 8.6, 1.95), Y, Z, 0.52)
 phrase([['با', 'کی'], ['بخوابم؟']], [23.37, 23.63, 23.97], (-0.55, 8.75, 0.012), X, Y, 0.6, reds=('کی', 'بخوابم؟'))
 
+for _ob, _t in WORDS:
+    if 16.0 < _t < 17.5:
+        f1 = int(round((25.6 - T0) * FPS)) + 1
+        for _f, _s in [(f1, 1.0), (f1 + 5, 0.0)]:
+            pass
+BEDW = [o for o, t in WORDS if 16.0 < t < 17.5]
 LINES = {l['i']: l for l in json.load(open(ROOT + '/lines.json', encoding='utf-8'))}
 # kind: F floor, C ceiling, L wall facing +X, R wall facing -X, A wall facing -Y, B wall facing +Y,
 #       S standing on floor facing -Y, SX standing facing -X, SKY floating facing -Y, BF flat on bed (reads from -X)
@@ -833,9 +849,9 @@ for i, kd, y in HROWS:
             so_ = bpy.data.objects.new('rdesk', sp_); so_.location = (lx + 0.9, ly + 0.3, RZ + 1.4); sc.collection.objects.link(so_)
             so_.rotation_euler = (math.radians(25), 0, math.radians(40))
         elif i == 61:  # phone in hand, cold screen light on the hood
-            lead((lx, ly, RZ), 180, 'phone', ta, tb, f'lead_f{i}')
+            lead((lx, ly, RZ), 0, 'phone', ta, tb, f'lead_f{i}')
             pl_ = bpy.data.lights.new('phl', 'POINT'); pl_.energy = 18; pl_.color = (0.6, 0.75, 1.0); pl_.shadow_soft_size = 0.05
-            po_ = bpy.data.objects.new('phl', pl_); po_.location = (lx - 0.1, ly - 0.35, RZ + 1.25); sc.collection.objects.link(po_)
+            po_ = bpy.data.objects.new('phl', pl_); po_.location = (lx - 0.15, ly + 0.4, RZ + 1.35); sc.collection.objects.link(po_)
         elif i == 70:
             lead((lx, ly, RZ), 20, 'smoke', ta, tb, f'lead_f{i}')
         else:
@@ -844,15 +860,18 @@ for i, kd, y in HROWS:
         s_ = 1 if kd == 'L' else -1
         fx = OX + 1.0 - 6.0 * s_          # facade x (95 / 107)
         bx((fx - s_ * 4.0, y, -20.0), (8.0, 9.0, 50.0), M_BRICK, 'hero')
-        quad('mural', [(fx + s_ * 0.01, y - 3.3, -0.9), (fx + s_ * 0.01, y + 3.3, -0.9), (fx + s_ * 0.01, y + 3.3, 3.6), (fx + s_ * 0.01, y - 3.3, 3.6)][::(1 if s_ < 0 else -1)], M_MURAL)
+        if False: quad('mural', [(fx + s_ * 0.01, y - 3.3, -0.9), (fx + s_ * 0.01, y + 3.3, -0.9), (fx + s_ * 0.01, y + 3.3, 3.6), (fx + s_ * 0.01, y - 3.3, 3.6)][::(1 if s_ < 0 else -1)], M_MURAL)
         win_grid(fx, s_, y, (3.4, -2.6, 3.8))
         roof_clutter(fx - s_ * 4.0, y, 8.0, 9.0, 5.0)
         FLY[i] = (kd, (fx, y, 1.6), 5.0, 0.8, reds, BFLY)
         # balcony right under the lyric, the lead leaning on its rail
         zb = -1.75
         MG.box((fx + s_ * 0.6, y, zb), (1.2, 2.4, 0.14), 0)
-        MG.box((fx + s_ * 1.18, y, zb + 0.5), (0.04, 2.4, 0.9), 1)
-        for sg in (-1, 1): MG.box((fx + s_ * 0.6, y + sg * 1.18, zb + 0.5), (1.2, 0.04, 0.9), 1)
+        MG.box((fx + s_ * 1.18, y, zb + 0.95), (0.05, 2.4, 0.05), 1)
+        for yy_ in np.arange(-1.15, 1.2, 0.13): MG.box((fx + s_ * 1.18, y + yy_, zb + 0.5), (0.02, 0.02, 0.9), 1)
+        for sg in (-1, 1):
+            MG.box((fx + s_ * 0.6, y + sg * 1.18, zb + 0.95), (1.2, 0.05, 0.05), 1)
+            for xx_ in np.arange(0.1, 1.2, 0.13): MG.box((fx + s_ * xx_, y + sg * 1.18, zb + 0.5), (0.02, 0.02, 0.9), 1)
         MG.box((fx + s_ * 0.45, y - 0.85, zb + 0.4), (0.6, 0.6, 0.7), 2)
         lead((fx + s_ * 0.62, y + 0.35, zb + 0.07), -90 * s_, 'rail', ta, tb, f'lead_{kd}{i}')
         rim((fx + s_ * 0.25, y + 1.1, zb + 2.4), 140, (1.0, 0.7, 0.45))
@@ -866,18 +885,18 @@ for i, kd, y in HROWS:
         for dx in (-4.9, 4.9): bx((OX + 1.0 + dx, y + 1.0, RZ + 0.5), (0.25, 8.0, 1.0), M_BRICK)
         cz = RZ + (3.2 if big else 2.7)
         pw = 6.6 if big else 5.6; ph = 2.6 if big else 2.1
-        MG.box((OX + 1.0, y + 0.2, cz), (pw, 0.12, ph), 5)
+        MG.box((OX + 1.0, y + 0.2, cz), (pw, 0.12, ph), 1)
         for dx in (-pw / 2 + 0.4, pw / 2 - 0.4):
             MG.box((OX + 1.0 + dx, y + 0.35, (RZ + cz - ph / 2) / 2), (0.12, 0.12, cz - ph / 2 - RZ), 5)
             MG.box((OX + 1.0 + dx, y + 0.9, (RZ + cz) / 2), (0.1, 0.1, cz - RZ), 5)
         MG.box((OX + 1.0, y + 0.35, cz - ph / 2 - 0.05), (pw, 0.5, 0.06), 5)
         for dx in (-1.8, 1.8):
-            sp_ = bpy.data.lights.new('bbl', 'SPOT'); sp_.energy = 420; sp_.spot_size = 1.3; sp_.color = (1.0, 0.75, 0.5); sp_.shadow_soft_size = 0.1
+            sp_ = bpy.data.lights.new('bbl', 'SPOT'); sp_.energy = 170; sp_.spot_size = 1.3; sp_.color = (1.0, 0.75, 0.5); sp_.shadow_soft_size = 0.1
             so_ = bpy.data.objects.new('bbl', sp_); so_.location = (OX + 1.0 + dx, y - 0.9, cz - ph / 2 - 0.1); sc.collection.objects.link(so_)
             so_.rotation_euler = Vector((0, 0.45, 1)).to_track_quat('-Z', 'Y').to_euler()
         FLY[i] = ('SKY', (OX + 1.0, y + 0.05, cz), pw - 0.7, 1.0 if big else 0.85, reds, BFLY)
-        rim((OX + 1.0 - pw / 2 + 0.4, y - 0.3, RZ + 2.2), 200)
-        lead((OX + 1.0 - pw / 2 + 0.2, y - 1.3, RZ), 0, 'headdown' if i in (63, 67) else 'stand', ta, tb, f'lead_b{i}')
+        rim((OX + 1.0 - pw / 2 + 1.3, y - 0.3, RZ + 2.2), 200)
+        lead((OX + 1.0 - pw / 2 + 1.1, y - 1.3, RZ), 0, 'headdown' if i in (63, 67) else 'stand', ta, tb, f'lead_b{i}')
 MG.done('herodetail')
 # rooftop neon signs over the corridor (Persian shop/brand words), some buzzing
 SIGNW = ['داروخانه', 'نانوایی', 'سوپرمارکت', 'کبابی', 'آژانس', 'هتل', 'کافه', 'بیمه', 'خیاطی', 'آرایشگاه', 'پیتزا', 'لبنیات', 'تعمیرات', 'موبایل']
@@ -1041,7 +1060,7 @@ for ob in LINEOBJ[82][1]:
     ob.scale = (1, 1, 1); ob.keyframe_insert('scale', frame=f1)
     ob.scale = (0, 0, 0); ob.keyframe_insert('scale', frame=f1 + 10)
 _n0 = len(WORDS)
-phrase([['شب', 'که', 'میشه']], [333.2, 333.6, 334.0], (101.0, 341.4, -3.0 + 0.02), X, Y, 0.9, allred=True)
+phrase([['شب', 'که', 'میشه']], [333.2, 333.6, 334.0], (101.2, 341.2, -3.0 + 0.02), X, Y, 1.35, allred=True)
 for ob, t in WORDS[_n0:]:
     f0 = int(round((t - T0) * FPS)) + 1
     for f, sc_ in [(1, 0.0), (f0 - 3, 0.0), (f0 + 3, 1.12), (f0 + 7, 1.0)]:
@@ -1061,6 +1080,12 @@ for m_, base, amp in [(M_TXT, 0.45, 0.35), (M_RED, 0.75, 0.5), (M_NEON, 1.1, 1.6
             sock.default_value = v_; sock.keyframe_insert('default_value', frame=max(1, f_))
         lastf = f0
     sock.default_value = base
+
+# v7: bed lyric leaves after the room shots (it sat cropped at the frame edge)
+for ob in BEDW:
+    f1 = int(round((25.6 - T0) * FPS)) + 1
+    ob.scale = (1, 1, 1); ob.keyframe_insert('scale', frame=f1)
+    ob.scale = (0, 0, 0); ob.keyframe_insert('scale', frame=f1 + 5)
 
 # ======================================================================
 # CAMERA
@@ -1134,14 +1159,14 @@ for idx, (i, centre, nrm, width, hgt, bnd, camo, kind, times) in enumerate(SHOTS
 K.sort(key=lambda k: k[0])
 # v7 ending: after the last line drops, rise and pull back - lead, red title and the dark city in one frame
 K = [k for k in K if k[0] < 330.4]
-K += [(331.6, (101.2, 333.6, 0.9), (101.3, 339.6, -2.6), 'move'),
-      (334.6, (101.2, 334.1, 1.4), (101.3, 340.2, -2.8), 'hold'),
-      (346.5, (101.0, 331.0, 6.5), (101.3, 343.0, -1.0), 'move')]
+K += [(331.6, (101.2, 334.6, 0.9), (101.3, 340.4, -2.8), 'move'),
+      (334.6, (101.3, 335.6, 0.7), (101.3, 341.0, -2.9), 'hold'),
+      (346.5, (101.1, 333.2, 5.2), (101.3, 342.5, -1.8), 'move')]
 K.sort(key=lambda k: k[0])
 # v7 inserts: close shots cut into instrumental gaps (t0, t1, cam pos, target, lens mm)
 INSERTS = [
     (130.3, 133.4, (-1.9, 110.7, Z0 + 0.55), (-0.75, 109.5, Z0 + 1.45), 28),          # through the cage bars, head down
-    (154.45, 156.15, (OX + 0.62, 3.78, n2hi.z + 0.34), (OX + 0.33, 4.24, n2hi.z), 45),   # phone glowing next to the ashtray
+    (154.45, 156.15, (OX + 0.7, 3.8, n2hi.z + 0.38), (OX + 0.38, 4.23, n2hi.z), 40),   # phone glowing next to the ashtray
     (193.25, 195.45, (OX + 2.55, 23.0, 1.78), (OX + 3.45, 26.5, 1.45), 32),            # over the shoulder: lead, city, Milad
     (200.85, 202.75, (OX + 4.55, 25.45, 1.66), (OX + 3.2, 24.85, 1.6), 55),            # hood profile, smoke
 ]

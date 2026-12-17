@@ -75,7 +75,7 @@ def add_lead(sc, loc, face_deg, pose='stand', action=None, act_frames=None, scal
     vs = body.data.vertices
     for p in body.data.polygons:
         c = sum((vs[i].co for i in p.vertices), Vector()) / len(p.vertices)
-        if c.z > 1.47 and abs(c.x) < 0.13: k = 4
+        if c.z > 1.45 and c.y < 0.04 and abs(c.x) < 0.16: k = 4   # v7: whole front of the head in shadow
         elif abs(c.x) > 0.5 and c.z < 1.12: k = 3
         elif c.z > 0.84: k = 0
         elif c.z > 0.11: k = 1

@@ -403,8 +403,9 @@ def balconies(fx, nx, cy, sy, top):
             for sgn in (-1, 1): MG.box((fx + nx * 0.45, yc + sgn * 1.03, z + 0.5), (0.9, 0.03, 0.9), 1)
             if rngc.random() < 0.35: MG.box((fx + nx * 0.42, yc + 0.55, z + 0.45), (0.6, 0.6, 0.7), 2)
 
-def building(cx, cy, sx, sy, top, mat=M_CITY, base=-45.0, face=0, clutter=True):
+def building(cx, cy, sx, sy, top, mat=M_CITY, base=-45.0, face=0, clutter=True, cap=True):
     bx((cx, cy, (top + base) / 2), (sx, sy, top - base), mat, 'bld')
+    if cap: MG.box((cx, cy, top + 0.03), (sx - 0.02, sy - 0.02, 0.06), 0)   # concrete roof, not brick
     BLD.append((cx, cy, sx, sy, top))
     if clutter: roof_clutter(cx, cy, sx, sy, top)
     if face: balconies(cx - face * sx / 2, -face, cy, sy, top)
@@ -485,7 +486,7 @@ MG.done('citydetail')
 # far skyline ring + Milad tower + Alborz silhouette
 for i in range(160):
     a = rngc.uniform(0, 2 * math.pi); r = rngc.uniform(180, 320)
-    building(OX + r * math.cos(a), 120 + r * math.sin(a), rngc.uniform(10, 25), rngc.uniform(10, 25), rngc.uniform(-20, 25), M_CITYFAR, -60, clutter=False)
+    building(OX + r * math.cos(a), 120 + r * math.sin(a), rngc.uniform(10, 25), rngc.uniform(10, 25), rngc.uniform(-20, 25), M_CITYFAR, -60, clutter=False, cap=False)
 MT = (OX + 70, 460.0)
 cyl('milad_shaft', (MT[0], MT[1], 40), 3.0, 170, flat_mat('mil', (0.25, 0.25, 0.27), 0.5))
 bpy.ops.mesh.primitive_uv_sphere_add(radius=14, location=(MT[0], MT[1], 105), segments=32, ring_count=16)
@@ -894,7 +895,7 @@ for i, kd, y in HROWS:
             sp_ = bpy.data.lights.new('bbl', 'SPOT'); sp_.energy = 170; sp_.spot_size = 1.3; sp_.color = (1.0, 0.75, 0.5); sp_.shadow_soft_size = 0.1
             so_ = bpy.data.objects.new('bbl', sp_); so_.location = (OX + 1.0 + dx, y - 0.9, cz - ph / 2 - 0.1); sc.collection.objects.link(so_)
             so_.rotation_euler = Vector((0, 0.45, 1)).to_track_quat('-Z', 'Y').to_euler()
-        FLY[i] = ('SKY', (OX + 1.0, y + 0.05, cz), pw - 0.7, 1.0 if big else 0.85, reds, BFLY)
+        FLY[i] = ('SKY', (OX + 1.0, y + 0.05, cz), pw - 0.6, 0.9 if big else 0.72, reds, BFLY)
         rim((OX + 1.0 - pw / 2 + 1.3, y - 0.3, RZ + 2.2), 200)
         lead((OX + 1.0 - pw / 2 + 1.1, y - 1.3, RZ), 0, 'headdown' if i in (63, 67) else 'stand', ta, tb, f'lead_b{i}')
 MG.done('herodetail')
@@ -961,7 +962,7 @@ LAY = {
     40: ('B', (OX - 1.0, PY0 + 0.02, 1.65), 2.2, 0.34, ['دود'], BP),
     41: ('R', (P1, 1.15, 1.9), 1.7, 0.32, ['دیوونه'], BP),
     42: ('F', (OX - 0.7, 3.4, 0), 1.9, 0.36, ['خفه'], BP),
-    43: ('BF', (OX + 1.75, 2.9, BED_TOP2 + 0.012), 1.5, 0.26, ['خون'], BP),
+    43: ('BF', (OX + 1.75, 2.9, BED_TOP2 + 0.012), 1.5, 0.26, ['خون'], BP, (OX + 0.85, 3.45, BED_TOP2 + 1.55)),
     44: ('B', (OX + 1.3, PY0 + 0.02, 1.7), 1.6, 0.30, ['بمون'], BP),
     45: ('C', (OX - 0.3, 1.6, PH), 1.8, 0.30, ['گناهِ'], BP),
     46: ('L', (P0, 1.1, 1.65), 1.4, 0.28, ['قرص'], BP),
@@ -1161,14 +1162,14 @@ K.sort(key=lambda k: k[0])
 K = [k for k in K if k[0] < 330.4]
 K += [(331.6, (101.2, 334.6, 0.9), (101.3, 340.4, -2.8), 'move'),
       (334.6, (101.3, 335.6, 0.7), (101.3, 341.0, -2.9), 'hold'),
-      (346.5, (101.1, 333.2, 5.2), (101.3, 342.5, -1.8), 'move')]
+      (346.5, (101.1, 334.0, 3.9), (101.3, 342.0, -2.2), 'move')]
 K.sort(key=lambda k: k[0])
 # v7 inserts: close shots cut into instrumental gaps (t0, t1, cam pos, target, lens mm)
 INSERTS = [
     (130.3, 133.4, (-1.9, 110.7, Z0 + 0.55), (-0.75, 109.5, Z0 + 1.45), 28),          # through the cage bars, head down
     (154.45, 156.15, (OX + 0.7, 3.8, n2hi.z + 0.38), (OX + 0.38, 4.23, n2hi.z), 40),   # phone glowing next to the ashtray
-    (193.25, 195.45, (OX + 2.55, 23.0, 1.78), (OX + 3.45, 26.5, 1.45), 32),            # over the shoulder: lead, city, Milad
-    (200.85, 202.75, (OX + 4.55, 25.45, 1.66), (OX + 3.2, 24.85, 1.6), 55),            # hood profile, smoke
+    (193.25, 195.45, (OX + 2.2, 22.2, 2.15), (OX + 3.5, 26.8, 1.3), 26),            # over the shoulder: lead, city, Milad
+    (200.85, 202.75, (OX + 4.2, 26.35, 1.75), (OX + 3.15, 24.75, 1.55), 40),            # hood profile, smoke
 ]
 def insert_at(t):
     for a, b, p_, t_, l_ in INSERTS:

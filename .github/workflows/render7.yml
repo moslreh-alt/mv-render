@@ -1,0 +1,64 @@
+name: render7
+on:
+  workflow_dispatch:
+    inputs:
+      ranges: {default: '[[1,139]]'}
+      samples: {default: '24'}
+      rx: {default: '720'}
+      ry: {default: '1280'}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      m: ${{ steps.p.outputs.m }}
+    steps:
+      - id: p
+        run: echo 'm=${{ inputs.ranges }}' >> $GITHUB_OUTPUT
+  blender:
+    runs-on: ubuntu-latest
+    steps:
+      - id: c
+        uses: actions/cache@v4
+        with: {path: blender-4.3.2-linux-x64, key: blender-4.3.2-x64}
+      - if: steps.c.outputs.cache-hit != 'true'
+        run: |
+          for u in https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz https://mirrors.ocf.berkeley.edu/blender/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz; do wget -q --tries=3 $u -O b.tar.xz && break; done
+          tar xf b.tar.xz
+  render:
+    needs: [plan, blender]
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        r: ${{ fromJson(needs.plan.outputs.m) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: ffnarutousa-glitch/mv-render, ref: main}
+      - uses: actions/checkout@v4
+        with: {repository: moslreh-alt/mv-render, ref: main, path: ov}
+      - name: overlay v7
+        run: cp -v ov/mv5/* mv5/
+      - uses: actions/cache/restore@v4
+        with: {path: blender-4.3.2-linux-x64, key: blender-4.3.2-x64, fail-on-cache-miss: true}
+      - name: libs
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 ffmpeg >/dev/null
+      - name: render
+        working-directory: mv5
+        env: {SAMPLES: '${{ inputs.samples }}', RX: '${{ inputs.rx }}', RY: '${{ inputs.ry }}', DENOISE: '1'}
+        run: |
+          ../blender-4.3.2-linux-x64/blender -b --factory-startup -P scene.py -- anim ${{ matrix.r[0] }} ${{ matrix.r[1] }} 2>&1 | grep -E "Saved|Error|Traceback" | tail -n 400
+      - name: encode
+        working-directory: mv5
+        run: |
+          S=${{ matrix.r[0] }}
+          ffmpeg -y -loglevel error -framerate 24 -start_number $S -i frames/%04d.png -filter_complex "[0:v]scale=1080:1920:flags=lanczos,split[a][b];[b]gblur=sigma=28[bl];[a][bl]blend=all_mode=screen:all_opacity=0.12,vignette=PI/5,unsharp=5:5:0.35,noise=alls=5:allf=t,format=yuv420p[v]" -map "[v]" -c:v libx264 -crf 15 -preset medium chunk_$(printf %05d $S).mp4
+          ls -la chunk_*.mp4; ls frames | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.r[0] }}
+          path: mv5/chunk_*.mp4
+          retention-days: 5
+

@@ -1169,7 +1169,7 @@ INSERTS = [
     (130.3, 133.4, (-1.9, 110.7, Z0 + 0.55), (-0.75, 109.5, Z0 + 1.45), 28),          # through the cage bars, head down
     (154.45, 156.15, (OX + 0.7, 3.8, n2hi.z + 0.38), (OX + 0.38, 4.23, n2hi.z), 40),   # phone glowing next to the ashtray
     (193.25, 195.45, (OX + 2.2, 22.2, 2.15), (OX + 3.5, 26.8, 1.3), 26),            # over the shoulder: lead, city, Milad
-    (200.85, 202.75, (OX + 4.2, 26.35, 1.75), (OX + 3.15, 24.75, 1.55), 40),            # hood profile, smoke
+    (200.85, 202.75, (OX + 4.1, 23.35, 1.78), (OX + 3.15, 24.9, 1.5), 40),            # hood profile, smoke
 ]
 def insert_at(t):
     for a, b, p_, t_, l_ in INSERTS:
@@ -1257,6 +1257,8 @@ for ob, t in WORDS:
     fh = f0 + int(hit[0]) + 1 - 5
     fh = max(fh, f0)
     fc = ob.animation_data.action.fcurves
+    sx_fc = [c for c in fc if c.data_path == 'scale' and c.array_index == 0]
+    if sx_fc and sx_fc[0].evaluate(fh) < 0.05: continue   # already hidden (HIDE) - don't bring it back
     for c_ in [c for c in fc if c.data_path == 'scale']:
         for kp in [k for k in c_.keyframe_points if k.co.x >= fh]: c_.keyframe_points.remove(kp)
     ob.scale = (1, 1, 1); ob.keyframe_insert('scale', frame=fh)

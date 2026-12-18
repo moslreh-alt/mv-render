@@ -113,7 +113,7 @@ def lamp_post(x, y, side=1, on=True, warm=1.0):
     sbox((x - side * 1.2, y, 5.92), (0.5, 0.24, 0.12), M['lamp'] if on else M['pole'])
     sbox((x - side * 1.2, y, 6.02), (0.55, 0.3, 0.06), M['snow'])
     if on:
-        spot((x - side * 1.2, y, 5.8), (0, 0, 0), 900 * warm, (1.0, 0.55, 0.2), 95)
+        spot((x - side * 1.2, y, 5.8), (0, 0, 0), 520 * warm, (1.0, 0.55, 0.2), 95)
     return
 
 def facade(x, y, w_, d, h, face, warm_p=0.45, dark=False):
@@ -139,7 +139,7 @@ def facade(x, y, w_, d, h, face, warm_p=0.45, dark=False):
             m = M['windark'] if (dark or r > warm_p + 0.15) else (M['win'] if r < warm_p else M['winc'])
             sbox((x + fxx, fyf, fz), (1.0, 0.04, 1.25), m)
 
-def city(y0=6, n=9, warm=1.0, lamps_on=True, dark_bld=False, warm_p=0.45):
+def city(y0=6, n=9, warm=1.0, lamps_on=True, dark_bld=False, warm_p=0.45, trees=True, notree=None):
     sbox((0, 80, -0.05), (500, 500, 0.1), M['snow'])
     sbox((0, 80, 0.0), (8, 500, 0.06), M['road'])
     for sx in (-1, 1):
@@ -158,8 +158,9 @@ def city(y0=6, n=9, warm=1.0, lamps_on=True, dark_bld=False, warm_p=0.45):
         w_ = R.choice([9, 10, 12]); d = R.choice([10, 12, 14]); h = R.choice([12, 15, 18, 24, 33])
         facade(-8 - w_ / 2 - R.uniform(0, 2), yy + d / 2, w_, d, h, 1, warm_p, dark_bld)
         yy += d + R.uniform(0.5, 2)
-    for i in range(22):
+    for i in range(22 if trees else 0):
         side = R.choice((-1, 1)); x = side * R.uniform(6.2, 7.2); y = R.uniform(y0, y0 + 130)
+        if notree and notree[0] < y < notree[1]: continue
         scyl((x, y, 0.7), 0.1, 1.4, M['pole'], v=5)
         for k, (rr, zz) in enumerate(((1.0, 1.9), (0.75, 2.6), (0.45, 3.2))):
             scyl((x, y, zz), rr, 1.2, M['snow'], v=7, r2=0.0)

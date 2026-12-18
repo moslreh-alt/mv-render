@@ -174,10 +174,10 @@ if S == 1:      # آه ای صبا — rooftop, wind spiral of snow, crane down 
 elif S == 2:    # چون تو مدهوشم من — leaning on the lamp, dizzy, dutch sway
     setup(warm=1.0); W.city()
     lead_anim((4.25, 19.4, 0.2), -70, 'idle', emo={'spine1': 6, 'neck': 16, 'head': 10}, rim=200)
-    cam_anim([(F0, (1.6, 16.6, 1.45), (4.4, 19.4, 1.4), 32, -6), (F1, (1.9, 17.0, 1.35), (4.4, 19.4, 1.4), 36, 5)])
+    cam_anim([(F0, (1.4, 15.6, 1.5), (4.4, 19.4, 2.4), 26, -6), (F1, (1.7, 16.1, 1.4), (4.4, 19.4, 2.3), 28, 5)])
     snow((3, 19, 0), (5, 5), (0, 6), 700)
 elif S == 3:    # خودفراموشم من — dark shop glass, his reflection; slow push
-    setup(warm=1.0); W.city()
+    setup(warm=1.0); W.city(notree=(20, 40))
     W.box((7.85, 30, 1.6), (0.05, 3.6, 2.8), GLASS); W.box((7.8, 30, 3.1), (0.15, 3.9, 0.2), W.M['frame'])
     W.box((7.8, 30, 0.15), (0.15, 3.9, 0.3), W.M['frame'])
     W.plight((7.6, 27.6, 3.6), 120, (1, 0.55, 0.2), 0.3)
@@ -190,17 +190,16 @@ elif S == 4:    # خانه بر دوشم من / خانه بر دوش — walks a
     lead_anim((0.9, 8, 0), 0, 'walk', path=(0.9, 8 + sp * dur, 0), rim=180)
     cam_anim([(F0, (0.4, 3.4, 1.2), (0.8, 30, 2.5), 26), (F1, (0.4, 3.4 + sp * dur * 0.82, 1.3), (0.8, 40, 2.6), 26)], 'LINEAR')
     snow((0, 14, 0), (8, 14), (0, 8), 1300)
-elif S == 5:    # من در پی‌اش — top-down: her footprints, his boots step into them, red scarf on lamp
-    setup(warm=1.0); W.city(n=4)
-    footprints(40, 52, 4.0, W.M['track'], 0.42, True, 1)
-    W.scarf([(4.05, 52.6, 5.85), (4.2, 52.5, 5.3), (4.1, 52.7, 4.7), (4.3, 52.6, 4.2), (4.2, 52.8, 3.7)], r=0.07)
-    W.lamp_post(5.2, 52.6, 1, True)
+elif S == 5:    # من در پی‌اش — top-down: her footprints, his boots step into them, red scarf on the lamp
+    setup(warm=0.55); W.city(n=4, warm=0.55, notree=(30, 60))
+    footprints(41, 50, 4.0, W.M['track'], 0.42, True, 1)
+    W.scarf([(3.95, 50.2, 5.85), (4.05, 50.1, 5.4), (3.95, 50.25, 4.95), (4.1, 50.15, 4.5), (4.0, 50.3, 4.1), (4.15, 50.2, 3.75)], r=0.08)
     dur = (F1 - F0 + 1) / FPS
-    lead_anim((4.0, 38.5, 0.2), 0, 'walk', path=(4.0, 38.5 + 1.0 * dur, 0.2), case=True, emo={'neck': 18, 'head': 14})
-    cam_anim([(F0, (4.0, 41.0, 6.8), (4.0, 44.5, 0), 22, 0), (F1, (4.0, 42.4, 6.6), (4.0, 46.5, 0), 22, 0)])
-    snow((4, 44, 0), (4, 6), (0, 7), 700)
+    lead_anim((4.0, 40.2, 0.2), 0, 'walk', path=(4.0, 40.2 + 0.9 * dur, 0.2), case=True, emo={'neck': 18, 'head': 14})
+    cam_anim([(F0, (4.0, 38.8, 4.2), (4.0, 46.0, 0.6), 20, 0), (F1, (4.0, 40.0, 4.2), (4.0, 48.5, 1.6), 20, 0)])
+    snow((4, 44, 0), (4, 6), (0, 6), 700)
 elif S == 6:    # کو به کو افتادم — bird's eye over a maze of snowy alleys
-    setup(warm=1.0, haze=0.006)
+    setup(warm=0.35, haze=0.006)
     W.sbox((0, 0, -0.05), (120, 120, 0.1), W.M['snow'])
     rr = random.Random(5)
     for i in range(-6, 7):
@@ -208,29 +207,33 @@ elif S == 6:    # کو به کو افتادم — bird's eye over a maze of snow
             if rr.random() < 0.72:
                 W.facade(i * 8 + rr.uniform(-0.5, 0.5), j * 8, rr.choice((5, 6)), rr.choice((5, 6)), rr.choice((6, 9, 12)), rr.choice((-1, 1)), 0.3)
             elif rr.random() < 0.5:
-                W.lamp_post(i * 8 + 2.5, j * 8, 1, True)
+                W.lamp_post(i * 8 + 2.5, j * 8, 1, True, 0.35)
     dur = (F1 - F0 + 1) / FPS
     lead_anim((4.0, -2.0, 0), 0, 'walk', path=(4.0, -2.0 + 1.2 * dur, 0), rim=0)
     cam_anim([(F0, (4.0, -1.0, 18), (4.0, -0.6, 0), 30, 0), (F1, (4.0, -0.2, 34), (4.0, 0.4, 0), 30, 50)])
     snow((4, 0, 0), (12, 12), (0, 30), 900, big=1.6)
-elif S == 7:    # دل به عشقش دادم — hands offer a glowing heart (camera above, no face)
-    setup(warm=0.9); W.city(n=4)
-    root, arm = lead_anim((2.0, 20.0, 0.2), 180, None, pose='write', case=False, emo=None)
-    h = heart_mesh((2.0, 19.55, 1.18), 0.07, GLOW, (math.radians(-35), 0, 0))
-    W.plight((2.0, 19.5, 1.25), 6, (1, 0.5, 0.2), 0.05)
-    h.keyframe_insert("location", frame=F0); h.location.z += 0.04; h.location.y -= 0.06; h.keyframe_insert("location", frame=F1)
-    cam_anim([(F0, (2.0, 18.35, 1.55), (2.0, 19.6, 1.12), 40), (F1, (2.0, 18.75, 1.45), (2.0, 19.6, 1.15), 46)])
-    snow((2, 19, 0), (2, 2), (0, 3), 400, big=0.7)
-elif S == 8:    # حلقه در گوشم من — hood edge close-up, the ring catches the lamp; slow orbit
-    setup(warm=1.0); W.city(n=5)
+elif S == 7:    # دل به عشقش دادم — he holds out a glowing heart in his hands (side, no face)
+    setup(warm=0.7); W.city(n=4, warm=0.7, notree=(10, 30))
+    root, arm = lead_anim((2.0, 20.0, 0.2), 90, None, pose='write', case=False, emo={'neck': 10, 'head': 8})
+    bpy.context.view_layer.update()
+    hl = arm.matrix_world @ arm.pose.bones['hand_L'].tail; hr = arm.matrix_world @ arm.pose.bones['hand_R'].tail
+    hc = (hl + hr) / 2 + Vector((0, 0, 0.05))
+    h = heart_mesh(hc, 0.06, GLOW, (0, 0, math.radians(90)))
+    W.plight(hc + Vector((0, 0, 0.05)), 5, (1, 0.5, 0.2), 0.05)
+    h.keyframe_insert("location", frame=F0); h.location.z += 0.03; h.keyframe_insert("location", frame=F1)
+    side = Vector((0, -1.0, 0.25))
+    cam_anim([(F0, tuple(hc + Vector((0.35, -1.05, 0.25))), tuple(hc), 38), (F1, tuple(hc + Vector((0.25, -0.8, 0.2))), tuple(hc), 44)])
+    snow((2, 19.5, 0), (2.5, 2.5), (0, 3), 400, big=0.7)
+elif S == 8:    # حلقه در گوشم من — close on the hood; the ring at its edge catches the lamp
+    setup(warm=1.0); W.city(n=5, notree=(10, 30))
     root, arm = lead_anim((0.0, 20.0, 0.2), 0, 'idle', emo={'neck': 10, 'head': 6})
     bpy.context.view_layer.update()
-    hb = arm.pose.bones['head']; hp = arm.matrix_world @ hb.head
-    rg = ring(hp + Vector((0.085, -0.02, -0.035)), METAL); rg.parent = arm; rg.parent_type = 'BONE'; rg.parent_bone = 'head'
-    bpy.context.view_layer.update(); rg.matrix_world = Matrix.Translation(hp + Vector((0.085, -0.02, -0.035))) @ Euler((0, math.radians(90), 0)).to_matrix().to_4x4()
-    W.plight((1.2, 20.6, 2.2), 25, (1, 0.6, 0.3), 0.05)
-    cam_anim([(F0, (0.75, 19.15, 1.72), tuple(hp + Vector((0.04, 0, -0.03))), 70), (F1, (0.9, 19.55, 1.7), tuple(hp + Vector((0.05, 0, -0.03))), 80)])
-    snow((0.5, 19.5, 0.5), (1.5, 1.5), (0, 2.5), 300, big=0.5)
+    hp = arm.matrix_world @ arm.pose.bones['head'].head
+    ep = hp + Vector((0.13, 0.02, 0.0))
+    rg = ring(ep, METAL)
+    W.plight(ep + Vector((0.5, 0.6, 0.3)), 6, (1, 0.6, 0.3), 0.05)
+    cam_anim([(F0, tuple(ep + Vector((0.55, -0.55, 0.08))), tuple(ep + Vector((-0.05, 0.05, 0))), 50), (F1, tuple(ep + Vector((0.65, -0.3, 0.06))), tuple(ep + Vector((-0.05, 0.05, 0))), 58)])
+    snow((0.5, 19.8, 0.5), (1.5, 1.5), (0, 2.5), 300, big=0.5)
 elif S == 9:    # گر در کویش برسی — alley: letter released, flies toward her lit window with the red scarf
     setup(warm=0.6, haze=0.02); random.seed(4)
     alley(30, 24, 0.05, endwall=33)
@@ -300,12 +303,12 @@ elif S == 12:   # تاب این شب‌های سرد و خاموش — empty nig
     cam_anim([(F0, (-0.6, -1.4, 1.6), (0.9, 1.3, 1.05), 28), (F1, (-0.45, -0.9, 1.55), (0.9, 1.3, 1.05), 32)])
 elif S == 13:   # هرگز — the red scarf half buried; snow keeps falling on it
     setup(warm=0.25, haze=0.01); W.city(n=3, warm=0.25, warm_p=0.1)
-    W.scarf([(-0.3, 30.0, 0.22), (-0.1, 30.25, 0.21), (0.15, 30.1, 0.22), (0.35, 30.35, 0.21), (0.2, 30.6, 0.22), (0.45, 30.8, 0.21)], r=0.05)
+    W.scarf([(-0.45, 30.3, 0.215), (-0.25, 30.36, 0.22), (-0.05, 30.32, 0.215), (0.15, 30.4, 0.22), (0.32, 30.52, 0.215), (0.42, 30.7, 0.22), (0.5, 30.9, 0.215)], r=0.065)
     cover = W.box((0.1, 30.4, 0.18), (1.2, 1.2, 0.04), W.M['snow'])
     cover.keyframe_insert("location", frame=F0); cover.location.z = 0.255; cover.keyframe_insert("location", frame=F1)
-    lead_anim((0.05, 29.2, 0.2), 0, 'idle', case=False, emo={'neck': 26, 'head': 18}, rim=0)
+    lead_anim((0.05, 29.75, 0.2), 0, 'idle', case=False, emo={'neck': 26, 'head': 18}, rim=0)
     W.plight((0.2, 30.4, 1.6), 3, (0.6, 0.85, 1.0), 0.6)
-    cam_anim([(F0, (0.1, 30.25, 1.9), (0.12, 30.35, 0), 30, 180), (F1, (0.1, 30.25, 1.6), (0.12, 30.35, 0), 32, 180)])
+    cam_anim([(F0, (0.1, 31.2, 1.7), (0.05, 30.3, 0.15), 28), (F1, (0.1, 31.1, 1.45), (0.05, 30.3, 0.15), 30)])
     snow((0.1, 30.3, 0), (1.4, 1.4), (0, 2.2), 350, big=0.6)
 elif S == 14:   # باور نکنم — rooftop ledge, he sits and takes out the guitar (cold)
     setup(warm=0.25, haze=0.015); W.city(warm=0.25, lamps_on=False, warm_p=0.12); top = W.rooftop(0, -2, 30)
@@ -314,7 +317,7 @@ elif S == 14:   # باور نکنم — rooftop ledge, he sits and takes out the
     g.keyframe_insert("location", frame=F0); g.location = (-0.4, 2.3, top + 0.15); g.keyframe_insert("location", frame=F0 - 1)
     W.guitar_case((0.2, 2.2, top + 0.12), (0, math.radians(90), math.radians(90)))
     W.plight((-1.0, 1.2, top + 1.2), 8, (0.6, 0.85, 1.0), 1.0)
-    cam_anim([(F0, (2.6, 0.2, top + 0.9), (-1.0, 2.7, top + 0.2), 32), (F1, (2.2, 0.6, top + 0.8), (-1.0, 2.7, top + 0.2), 36)])
+    cam_anim([(F0, (0.9, 4.9, top + 0.9), (-1.0, 2.5, top + 0.25), 30), (F1, (0.5, 4.5, top + 0.8), (-1.0, 2.5, top + 0.25), 34)])
     snow((-1, 3, top - 3), (5, 5), (0, 7), 700)
 elif S == 15:   # عهد و پیمان ما — guitar on his lap, carved heart in the ledge snow filling up
     setup(warm=0.25, haze=0.01); W.city(n=4, warm=0.25, lamps_on=False, warm_p=0.12); top = W.rooftop(0, -2, 30)

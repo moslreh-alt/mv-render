@@ -206,8 +206,6 @@ elif S == 6:    # کو به کو افتادم — bird's eye over a maze of snow
         for j in range(-6, 7):
             if rr.random() < 0.72:
                 W.facade(i * 8 + rr.uniform(-0.5, 0.5), j * 8, rr.choice((5, 6)), rr.choice((5, 6)), rr.choice((6, 9, 12)), rr.choice((-1, 1)), 0.3)
-            elif rr.random() < 0.5:
-                W.lamp_post(i * 8 + 2.5, j * 8, 1, True, 0.35)
     dur = (F1 - F0 + 1) / FPS
     lead_anim((4.0, -2.0, 0), 0, 'walk', path=(4.0, -2.0 + 1.2 * dur, 0), rim=0)
     cam_anim([(F0, (4.0, -1.0, 18), (4.0, -0.6, 0), 30, 0), (F1, (4.0, -0.2, 34), (4.0, 0.4, 0), 30, 50)])
@@ -231,8 +229,8 @@ elif S == 8:    # حلقه در گوشم من — close on the hood; the ring at
     hp = arm.matrix_world @ arm.pose.bones['head'].head
     ep = hp + Vector((0.13, 0.02, 0.0))
     rg = ring(ep, METAL)
-    W.plight(ep + Vector((0.5, 0.6, 0.3)), 6, (1, 0.6, 0.3), 0.05)
-    cam_anim([(F0, tuple(ep + Vector((0.55, -0.55, 0.08))), tuple(ep + Vector((-0.05, 0.05, 0))), 50), (F1, tuple(ep + Vector((0.65, -0.3, 0.06))), tuple(ep + Vector((-0.05, 0.05, 0))), 58)])
+    W.plight(ep + Vector((0.5, 0.6, 0.3)), 10, (1, 0.6, 0.3), 0.05)
+    cam_anim([(F0, tuple(ep + Vector((0.95, -0.95, 0.12))), tuple(ep + Vector((-0.08, 0.1, -0.1))), 42), (F1, tuple(ep + Vector((1.05, -0.6, 0.1))), tuple(ep + Vector((-0.08, 0.1, -0.1))), 48)])
     snow((0.5, 19.8, 0.5), (1.5, 1.5), (0, 2.5), 300, big=0.5)
 elif S == 9:    # گر در کویش برسی — alley: letter released, flies toward her lit window with the red scarf
     setup(warm=0.6, haze=0.02); random.seed(4)

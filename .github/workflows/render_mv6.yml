@@ -6,6 +6,9 @@ on:
       still: {default: '0'}
       samples: {default: '64'}
       script: {default: 'shots7.py'}
+      post: {default: 'pix'}
+      rx: {default: '360'}
+      ry: {default: '640'}
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -35,16 +38,20 @@ jobs:
           pip install -q numpy pillow
       - name: render
         working-directory: mv6
-        env: {SAMPLES: '${{ inputs.samples }}', DENOISE: '1'}
+        env: {SAMPLES: '${{ inputs.samples }}', DENOISE: '1', RX: '${{ inputs.rx }}', RY: '${{ inputs.ry }}'}
         run: |
           mkdir -p out
           if [ "${{ inputs.still }}" != "0" ]; then
             ../blender-4.3.2-linux-x64/blender -b --factory-startup -P ${{ inputs.script }} -- ${{ matrix.s }} out mid 2>&1 | grep -E "Saved|Error|Traceback|line " | tail -n 60
           else
             ../blender-4.3.2-linux-x64/blender -b --factory-startup -P ${{ inputs.script }} -- ${{ matrix.s }} out 2>&1 | grep -E "Saved|Error|Traceback|line " | tail -n 60
-            python3 post6.py out pix
-            S=$(ls pix | head -1 | cut -d. -f1)
-            ffmpeg -y -loglevel error -framerate 24 -start_number $S -i pix/%04d.png -c:v libx264 -crf 14 -preset medium -pix_fmt yuv420p shot_$(printf %02d ${{ matrix.s }}).mp4
+            S=$(ls out | head -1 | cut -d. -f1)
+            if [ "${{ inputs.post }}" = "clean" ]; then
+              ffmpeg -y -loglevel error -framerate 24 -start_number $S -i out/%04d.png -filter_complex "[0:v]scale=1080:1920:flags=lanczos,split[a][b];[b]gblur=sigma=24[bl];[a][bl]blend=all_mode=screen:all_opacity=0.10,unsharp=5:5:0.4,format=yuv420p[v]" -map "[v]" -c:v libx264 -crf 14 -preset medium shot_$(printf %02d ${{ matrix.s }}).mp4
+            else
+              python3 post6.py out pix
+              ffmpeg -y -loglevel error -framerate 24 -start_number $S -i pix/%04d.png -c:v libx264 -crf 14 -preset medium -pix_fmt yuv420p shot_$(printf %02d ${{ matrix.s }}).mp4
+            fi
           fi
           ls out | head; ls out | wc -l
       - uses: actions/upload-artifact@v4

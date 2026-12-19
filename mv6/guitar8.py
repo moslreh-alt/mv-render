@@ -153,6 +153,7 @@ def _aim_world(arm, bone, target_w):
     tl = arm.matrix_world.inverted() @ Vector(target_w)
     q = cur.rotation_difference((tl - h).normalized())
     pb.matrix = Matrix.Translation(h) @ q.to_matrix().to_4x4() @ Matrix.Translation(-h) @ pb.matrix
+    pb.scale = (1, 1, 1); pb.location = (0, 0, 0) if pb.parent and pb.bone.use_connect else pb.location
     bpy.context.view_layer.update()
 
 def _roll_bone(arm, bone, up_w):
@@ -166,7 +167,7 @@ def _roll_bone(arm, bone, up_w):
     axl = (arm.matrix_world.inverted().to_3x3() @ ax).normalized()
     h = pb.head.copy()
     R = Matrix.Translation(h) @ Matrix.Rotation(s * ang, 4, axl) @ Matrix.Translation(-h)
-    pb.matrix = R @ pb.matrix; bpy.context.view_layer.update()
+    pb.matrix = R @ pb.matrix; pb.scale = (1, 1, 1); bpy.context.view_layer.update()
 
 def two_bone(arm, upper, lower, target_w, pole_w):
     """analytic 2-bone IK: upper/lower bone names, hand (lower.tail) to target, elbow toward pole"""
@@ -192,7 +193,7 @@ def roll_knuckles(arm, side, want_w):
     w = Vector(want_w); w = (w - ax * w.dot(ax)).normalized()
     ang = cur.angle(w); sgn = 1 if ax.dot(cur.cross(w)) > 0 else -1
     axl = (Mw.inverted().to_3x3() @ ax).normalized(); h = pb.head.copy()
-    pb.matrix = Matrix.Translation(h) @ Matrix.Rotation(sgn * ang, 4, axl) @ Matrix.Translation(-h) @ pb.matrix
+    pb.matrix = Matrix.Translation(h) @ Matrix.Rotation(sgn * ang, 4, axl) @ Matrix.Translation(-h) @ pb.matrix; pb.scale = (1, 1, 1)
     bpy.context.view_layer.update()
 
 CURL = {'index': 1.0, 'middle': 1.0, 'ring': 1.0, 'pinky': 1.0, 'thumb': 0.4}
@@ -244,7 +245,7 @@ SITG = [('aim', 'thigh_L', (0.10, -1, -0.04)), ('aim', 'thigh_R', (-0.08, -1, 0.
 
 def base_pose(arm, CH, extra=()):
     for pb in arm.pose.bones:
-        pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0)
+        pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0); pb.scale = (1, 1, 1)
     bpy.context.view_layer.update()
     for op in list(SITG) + list(extra):
         if op[0] == 'aim': CH._aim(arm, op[1], op[2])
@@ -270,7 +271,32 @@ def fret_finger(arm, side, fn, g, si, fret, down_x, lift_k=0.0):
     _aim_world(arm, f'{fn}_02_{side}', tip + lift * (0.012 + lift_k * 0.6))
     _aim_world(arm, f'{fn}_03_{side}', tip)
 
-def hold(arm, g, CH, fret=2.5, strum=0.0, chord=0, breathe=0.0, extra=(), r_out=0.0, l_out=0.0, lifts=None):
+def fist(arm, side, palm_w, angs=None, pick=True):
+    """natural loose fist: each phalanx bends further toward the palm; index holds a pick against the thumb"""
+    bpy.context.view_layer.update(); Mw = arm.matrix_world
+    pb = arm.pose.bones['hand_' + side]
+    d = (Mw.to_3x3() @ (pb.tail - pb.head)).normalized()
+    n = Vector(palm_w); n = (n - d * n.dot(d)).normalized()
+    A = angs or {'index': (38, 72, 95), 'middle': (52, 98, 125), 'ring': (60, 108, 135), 'pinky': (68, 116, 142)}
+    for f, (a1, a2, a3) in A.items():
+        for j, a in ((1, a1), (2, a2), (3, a3)):
+            b = arm.pose.bones[f'{f}_0{j}_{side}']; bpy.context.view_layer.update()
+            h = Mw @ b.head; r = math.radians(a)
+            _aim_world(arm, f'{f}_0{j}_{side}', h + (d * math.cos(r) + n * math.sin(r)) * 0.05)
+    # thumb: gentle bend toward the index (pick grip), done with the safe aim on a well-separated target
+    bpy.context.view_layer.update()
+    th = Mw @ arm.pose.bones[f'thumb_01_{side}'].head
+    ix = Mw @ arm.pose.bones[f'index_02_{side}'].head
+    tgt = th + ((ix - th).normalized() * 0.7 + d * 0.5).normalized() * 0.06
+    _aim_world(arm, f'thumb_01_{side}', tgt)
+    bpy.context.view_layer.update()
+    h2 = Mw @ arm.pose.bones[f'thumb_02_{side}'].head
+    _aim_world(arm, f'thumb_02_{side}', h2 + ((ix - h2).normalized() * 0.5 + d * 0.5).normalized() * 0.05)
+    bpy.context.view_layer.update()
+    h3 = Mw @ arm.pose.bones[f'thumb_03_{side}'].head
+    _aim_world(arm, f'thumb_03_{side}', h3 + ((ix - h3).normalized() * 0.4 + d * 0.6).normalized() * 0.05)
+
+def hold(arm, g, CH, fret=2.5, strum=0.0, chord=0, breathe=0.0, extra=(), r_out=0.0, l_out=0.0, lifts=None, rcurl=1.0):
     """pose both arms on guitar g. strum in [-1, 1] = right hand position across the strings (up/down);
     fret = fret position of the left hand; chord varies finger shape."""
     base_pose(arm, CH, extra + ((('rot', 'chest', 'X', breathe),) if breathe else ()))
@@ -294,7 +320,8 @@ def hold(arm, g, CH, fret=2.5, strum=0.0, chord=0, breathe=0.0, extra=(), r_out=
     two_bone(arm, 'upperarm_R', 'forearm_R', wrist_R, G(g, (up_side * 0.30, -0.16, 0.02)))
     _aim_world(arm, 'hand_R', G(g, (up_side * (-0.10 + 0.04 * s), SY - 0.03 - r_out, 0.14 - 0.03 * s)))
     roll_knuckles(arm, 'R', gdir(g, (0, 0, 1)))
-    curl(arm, 'R', 0.85, per={'index': 0.9, 'middle': 1.0, 'ring': 1.1, 'pinky': 1.2, 'thumb': 0.6})
+    A0 = {'index': (38, 72, 95), 'middle': (52, 98, 125), 'ring': (60, 108, 135), 'pinky': (68, 116, 142)}
+    fist(arm, 'R', gdir(g, (0, 1, 0)), {k: tuple(a * rcurl for a in v) for k, v in A0.items()})
 
 def key_all(arm, f):
     for pb in arm.pose.bones:
@@ -352,19 +379,23 @@ def penetration(arm, g, report_parts=False, all_parts=False):
 def side_pen(parts, side):
     return sum(n for b, n in parts if b.endswith('_' + side) and not b.startswith('thigh') and not b.startswith('calf'))
 
+kw_rc = [1.0]
 def solve(arm, g, CH, **kw):
     """find hand offsets with no hand/finger penetration (fingers may touch < 4 mm)"""
-    r = 0.0; l = 0.0; lifts = {}
-    for it in range(14):
-        hold(arm, g, CH, r_out=r, l_out=l, lifts=lifts, **kw)
+    r = 0.0; l = 0.0; lifts = {}; rc = 1.0
+    for it in range(18):
+        hold(arm, g, CH, r_out=r, l_out=l, lifts=lifts, rcurl=rc, **kw)
         w, c, parts = penetration(arm, g, all_parts=True)
         pr, pl = side_pen(parts, 'R'), side_pen(parts, 'L')
         if pr == 0 and pl == 0: break
-        if pr: r += 0.008
+        rf = sum(n for b, n in parts if b.endswith('_R') and b.split('_')[0] in CURL)
+        if rf and rc > 0.45: rc *= 0.85
+        elif pr: r += 0.008
         bad = {b.split('_')[0] for b, n in parts if b.endswith('_L') and n and b.split('_')[0] in CURL}
         if bad: 
             for f in bad: lifts[f] = lifts.get(f, 0.0) + 0.006
         elif pl: l += 0.005
+    kw_rc[0] = rc
     return r, l, lifts, parts
 
 # ---------------- procedural knit gloves (replace the mitten hands so every finger is real) ----

@@ -250,30 +250,24 @@ elif S == 4:    # خانه بر دوشم من — walks away down the road, case
 elif S == 5:    # خانه بر دوش — low side tracking: boots crunching snow, the case swaying
     setup(warm=0.9); W.city(notree=(15, 40))
     lead_anim((1.2, 20, 0), 0, 'walk', path=walkpath((1.2, 20, 0)), rim=120)
-    cam_anim([(F0, (-0.6, 19.6, 0.45), (1.2, 21.2, 0.6), 30), (F1, (-0.6, 19.6 + 0.92 * DUR * 0.95, 0.5), (1.2, 21.2 + 0.92 * DUR, 0.8), 30)], 'LINEAR')
+    cam_anim([(F0, (-0.9, 20.2, 0.5), (1.2, 20.35, 0.55), 28), (F1, (-0.9, 20.2 + 0.92 * DUR, 0.5), (1.2, 20.35 + 0.92 * DUR, 0.55), 28)], 'LINEAR')
     snow((1, 22, 0), (4, 6), (0, 4), 700, big=0.8)
 elif S == 6:    # من در پی‌اش — her red scarf on the lamp in the foreground, he follows her footprints
     setup(warm=0.6); W.city(n=4, warm=0.6, notree=(30, 60))
     footprints(38, 50, 4.0, W.M['track'], 0.42, True, 1)
-    W.lamp_post(3.2, 46.0, -1, True, 0.6)
-    sc_ = W.scarf([(3.25, 46.05, 2.6), (3.35, 45.95, 2.25), (3.28, 46.1, 1.9), (3.42, 46.0, 1.55), (3.35, 46.15, 1.25)], r=0.09)
+    W.lamp_post(3.3, 43.4, -1, True, 0.6)
+    sc_ = W.scarf([(3.35, 43.45, 2.7), (3.45, 43.35, 2.35), (3.38, 43.5, 2.0), (3.52, 43.4, 1.65), (3.45, 43.55, 1.35)], r=0.09)
     wobble(sc_, "rotation_euler", 0.08, 14)
     lead_anim((4.0, 38.8, 0.2), 0, 'walk', path=walkpath((4.0, 38.8, 0.2)), emo={'neck': 22, 'head': 16})
-    cam_anim([(F0, (2.7, 44.4, 1.9), (4.0, 39.5, 0.8), 32), (F1, (2.75, 44.6, 1.8), (4.0, 41.0, 0.9), 32)])
+    cam_anim([(F0, (2.9, 45.9, 1.95), (3.9, 39.5, 1.1), 30), (F1, (2.95, 46.1, 1.85), (3.9, 41.0, 1.1), 30)])
     snow((3.5, 43, 0), (3, 4), (0, 4), 700)
-elif S == 7:    # کو به کو افتادم — straight down on a crossroads of snowy alleys; he wanders across
-    setup(warm=0.6, haze=0.004)
-    W.sbox((0, 0, -0.05), (80, 80, 0.1), W.M['snow'])
-    rr = random.Random(5)
-    for i in range(-4, 5):
-        for j in range(-4, 5):
-            if i == 0 or j == 0: continue
-            W.facade(i * 7.5, j * 7.5, 5.2, 5.2, rr.choice((8, 11, 14)), rr.choice((-1, 1)), 0.35)
-    for (x, y) in ((2.6, 2.6), (-2.6, -2.6), (2.6, -9), (-2.6, 9)):
-        W.plight((x, y, 4.0), 60, (1, 0.6, 0.3), 0.3)
-    lead_anim((0.6, -3.5, 0), 0, 'walk', path=walkpath((0.6, -3.5, 0)), rim=0)
-    cam_anim([(F0, (0.6, -2.0, 22), (0.6, -1.9, 0), 32, 0), (F1, (0.6, -0.8, 27), (0.6, -0.7, 0), 32, 40)])
-    snow((0, 0, 0), (10, 10), (0, 24), 900, big=1.8)
+elif S == 7:    # کو به کو افتادم — high crane over the snowy crossroads; he drifts across, lost
+    setup(warm=0.8, haze=0.012); W.city(warm=0.8, notree=(8, 30))
+    fa = -35; d = (-math.sin(math.radians(fa)), math.cos(math.radians(fa)))
+    st = (-1.5, 14.0, 0)
+    lead_anim(st, fa, 'walk', path=(st[0] + d[0] * 0.92 * DUR, st[1] + d[1] * 0.92 * DUR, 0), emo={'neck': 18, 'head': 12}, rim=0)
+    cam_anim([(F0, (-4.0, 8.0, 9.0), (-0.5, 16.0, 0), 30), (F1, (-6.0, 10.0, 13.0), (1.0, 17.5, 0), 30, -12)])
+    snow((-1, 14, 0), (8, 8), (0, 14), 900, big=1.4)
 elif S == 8:    # دل به عشقش دادم — gloved hands hold out a beating glowing heart
     setup(warm=0.7); W.city(n=4, warm=0.7, notree=(10, 30))
     root, arm = lead_anim((2.0, 20.0, 0.2), 90, None, pose='write', case=False, emo={'neck': 10, 'head': 8})
@@ -310,7 +304,7 @@ elif S == 11:   # گر در کویش برسی — alley: the letter leaves his h
     W.box((0, 30.95, 14), (1.4, 0.05, 1.6), LETTERWIN); W.plight((0, 30.2, 14), 200, (1, 0.6, 0.3), 0.5)
     W.scarf([(0.35, 30.8, 13.1), (0.4, 30.7, 12.4), (0.3, 30.75, 11.7), (0.45, 30.7, 11.1)], r=0.11)
     lead_anim((0, 4.5, 0), 0, 'idle', emo=UP, rim=60, rimcol=(0.6, 0.8, 1))
-    lt = W.letter((0, 0, 0)); lt.scale = (1.8, 1.8, 1.8)
+    lt = W.letter((0, 0, 0)); lt.scale = tuple(v * 1.8 for v in lt.scale)
     pts = [(0.3, 5.0, 1.6), (1.0, 7.5, 3.2), (-0.7, 11.5, 5.8), (0.8, 17, 8.8), (-0.4, 23, 11.5), (0.1, 28.5, 13.4)]
     flyer(lt, pts)
     W.plight((0, 0, 0), 6, (1, 1, 0.9), 0.1); bpy.context.object.parent = lt
@@ -328,7 +322,7 @@ elif S == 12:   # برسان — the letter tumbles up past icicles
     for i in range(22):
         x = -4.6 + i * 0.44; L = rr.uniform(0.3, 1.3)
         W.scyl((x, 27.6, 15.35 - L / 2), 0.0, L, W.M['snow'], (0, 0, 0), 5, 0.05)
-    lt = W.letter((0, 0, 0)); lt.scale = (1.8, 1.8, 1.8)
+    lt = W.letter((0, 0, 0)); lt.scale = tuple(v * 1.8 for v in lt.scale)
     flyer(lt, [(-3.5, 26.6, 12.0), (-2.4, 26.8, 13.3), (-1.4, 27.0, 14.3), (-0.6, 27.1, 15.1)], (4, 3, 5))
     W.plight((0, 0, 0), 4, (1, 1, 0.9), 0.1); bpy.context.object.parent = lt
     cam_anim([(F0, (-4.5, 23.4, 12.4), (-3.3, 26.8, 12.3), 34), (F1, (-1.8, 23.6, 15.0), (-0.7, 27.3, 15.0), 34)])
@@ -339,7 +333,7 @@ elif S == 13:   # این پیام مرا — the letter lands on her warm window
     W.sbox((0, 27.9, 15.5), (10, 0.9, 0.3), W.M['snow'])
     W.box((0.8, 27.95, 17.0), (1.4, 0.05, 1.6), LETTERWIN); W.plight((0.8, 27.3, 17.0), 150, (1, 0.6, 0.3), 0.5)
     W.scarf([(1.4, 27.75, 16.0), (1.5, 27.7, 15.5), (1.42, 27.72, 15.0), (1.55, 27.7, 14.5)], r=0.09)
-    lt = W.letter((0, 0, 0)); lt.scale = (1.8, 1.8, 1.8)
+    lt = W.letter((0, 0, 0)); lt.scale = tuple(v * 1.8 for v in lt.scale)
     flyer(lt, [(-0.4, 27.2, 15.4), (0.2, 27.5, 16.3), (0.75, 27.82, 16.85), (0.8, 27.86, 16.9)], (2, 2, 1))
     cam_anim([(F0, (0.2, 24.6, 16.0), (0.6, 27.8, 16.6), 32), (F1, (0.6, 25.6, 16.7), (0.8, 27.9, 16.9), 40)])
     snow((0.5, 26, 13), (3, 2), (0, 6), 500)
@@ -350,7 +344,7 @@ elif S == 14:   # بی‌چراغ رویت — her window goes dark; the letter 
     W.box((0.8, 27.95, 17.0), (1.4, 0.05, 1.6), LETTERWIN); hl = W.plight((0.8, 27.3, 17.0), 150, (1, 0.6, 0.3), 0.5)
     key_emit(LETTERWIN, [(sc.frame_start, 4), (F(37.0), 4), (F(37.0) + 3, 0.0)]); key_energy(hl, [(sc.frame_start, 150), (F(37.0) + 2, 0)])
     W.scarf([(1.4, 27.75, 16.0), (1.5, 27.7, 15.5), (1.42, 27.72, 15.0), (1.55, 27.7, 14.5)], r=0.09)
-    lt = W.letter((0, 0, 0)); lt.scale = (1.8, 1.8, 1.8)
+    lt = W.letter((0, 0, 0)); lt.scale = tuple(v * 1.8 for v in lt.scale)
     lt.location = (0.8, 27.86, 16.9); lt.rotation_euler = (math.radians(90), 0, 0.1); lt.keyframe_insert("location", frame=F(37.3)); lt.keyframe_insert("rotation_euler", frame=F(37.3))
     lt.location = (1.0, 27.4, 13.0); lt.rotation_euler = (math.radians(140), 0.6, 0.9); lt.keyframe_insert("location", frame=F1 + HND); lt.keyframe_insert("rotation_euler", frame=F1 + HND)
     cam_anim([(F0, (0.6, 25.4, 16.6), (0.8, 27.9, 16.8), 38), (F1, (0.5, 24.6, 16.2), (0.8, 27.9, 16.4), 34)])
@@ -412,7 +406,7 @@ elif S == 17:   # سرد و خاموش — outside: the lit night bus slides thr
     for fc in bus.animation_data.action.fcurves:
         for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
         fc.extrapolation = 'LINEAR'
-    cam_anim([(F0, (3.6, 10, 1.2), (-1.0, 4, 2.0), 26), (F1, (3.6, 10.5, 1.2), (-1.0, 14, 2.0), 26)])
+    cam_anim([(F0, (5.8, 13, 1.5), (-1.0, 5, 2.2), 24), (F1, (5.8, 13.4, 1.5), (-1.0, 15, 2.2), 24)])
     snow((0, 10, 0), (6, 8), (0, 7), 900)
 elif S == 18:   # هرگز — the red scarf half buried; snow covers it; his boots
     setup(warm=0.25, haze=0.01); W.city(n=3, warm=0.25, warm_p=0.1)

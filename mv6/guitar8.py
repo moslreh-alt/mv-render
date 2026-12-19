@@ -290,9 +290,9 @@ def hold(arm, g, CH, fret=2.5, strum=0.0, chord=0, breathe=0.0, extra=(), r_out=
     # right hand: forearm over the lower bout edge, hand over the strings between soundhole and bridge
     up_side = -side_dn.x
     s = max(-1, min(1, strum))
-    wrist_R = G(g, (up_side * (0.10 + 0.035 * s), -0.085 - r_out, 0.16 - 0.03 * s))
+    wrist_R = G(g, (up_side * (0.10 + 0.06 * s), -0.085 - r_out, 0.17 - 0.03 * s))
     two_bone(arm, 'upperarm_R', 'forearm_R', wrist_R, G(g, (up_side * 0.30, -0.16, 0.02)))
-    _aim_world(arm, 'hand_R', G(g, (up_side * (-0.10 + 0.04 * s), SY - 0.03 - r_out, 0.125 - 0.03 * s)))
+    _aim_world(arm, 'hand_R', G(g, (up_side * (-0.10 + 0.04 * s), SY - 0.03 - r_out, 0.14 - 0.03 * s)))
     roll_knuckles(arm, 'R', gdir(g, (0, 0, 1)))
     curl(arm, 'R', 0.85, per={'index': 0.9, 'middle': 1.0, 'ring': 1.1, 'pinky': 1.2, 'thumb': 0.6})
 

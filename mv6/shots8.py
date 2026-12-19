@@ -109,7 +109,7 @@ W.spot = _sodium_spot
 def lead_anim(loc, face, base='idle', path=None, case=True, emo=SAD, offset=0, rim=0, rimcol=(1, 0.6, 0.3), pose=None):
     """base: 'idle' | 'walk' | None (static pose); path: end location for walking (linear over shot)"""
     root, arm = W.char.add_lead(sc, loc, face, pose or 'none')
-    ROOTS.append(root); GT.gloves(arm, sc)
+    ROOTS.append(root); GT.gloves(arm, sc); gloves()
     hm = W.char._mat('hoodie', (0.04, 0.04, 0.045)); b_ = hm.node_tree.nodes["Principled BSDF"]
     b_.inputs["Base Color"].default_value = (0.03, 0.032, 0.036, 1)
     arm.animation_data_create()

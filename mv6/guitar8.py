@@ -397,6 +397,9 @@ def _attach(o, arm, bone):
     o.matrix_parent_inverse = Matrix.Translation((0, -L, 0))
     o.location = (0, 0, 0); o.rotation_euler = (0, 0, 0)
 
+def W_HOOD():
+    return bpy.data.materials.get('hoodie') or glove_mat()
+
 FINGER_R = {'index': 0.0085, 'middle': 0.009, 'ring': 0.0085, 'pinky': 0.0075, 'thumb': 0.0105}
 def gloves(arm, sc):
     """remove mesh hands, add capsule fingers + palm on the finger bones (rest pose required)"""
@@ -437,6 +440,6 @@ def gloves(arm, sc):
         for p in me.polygons: p.use_smooth = True
         _attach(o, arm, f'hand_{side}'); made.append(o)
         # cuff
-        c = _capsule("cuff_" + side, 0.05, 0.03, 0.026, m, sc); _attach(c, arm, f'hand_{side}')
-        c.matrix_parent_inverse = Matrix.Translation((0, -hb.length - 0.03, 0)); made.append(c)
+        c = _capsule("cuff_" + side, 0.11, 0.05, 0.034, W_HOOD(), sc); _attach(c, arm, f'hand_{side}')
+        c.matrix_parent_inverse = Matrix.Translation((0, -hb.length - 0.09, 0)); made.append(c)
     return made

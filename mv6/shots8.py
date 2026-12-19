@@ -191,7 +191,7 @@ METAL = W.mat("metal", (0.9, 0.9, 0.95), rough=0.15)
 GLASS = W.mat("glassdark", (0.01, 0.015, 0.02), rough=0.03)
 PRINT = W.mat("print", (0.42, 0.45, 0.52))
 GLOW = W.mat("heartglow", (1.0, 0.45, 0.15), emit=12)
-LETTERWIN = W.mat("herwindow", (1.0, 0.62, 0.3), emit=1.3)
+LETTERWIN = W.mat("herwindow", (1.0, 0.55, 0.22), emit=0.55)
 KRAFT = W.mat("kraft", (0.62, 0.5, 0.36), rough=0.9)
 def ribbon(points, width=0.16, m=None, twist=0.0, fringe=True):
     """flat knitted scarf strip along points, with fringe at the end"""
@@ -403,19 +403,18 @@ elif S == 13:   # این پیام مرا — the letter lands on her warm window
     snow((0.5, 26, 13), (3, 2), (0, 6), 500)
 elif S == 14:   # بی‌چراغ رویت — from behind him in the street: her window goes dark above, the letter slides down the glass
     setup(warm=0.5, haze=0.012)
-    W.facade(0, 30, 10, 4, 18, 1, 0.0)
+    W.facade(0, 30, 10, 4, 18, 1, 0.0, dark=True)
     W.sbox((0, 27.9, 15.5), (10, 0.9, 0.3), W.M['snow'])
     W.sbox((0, 22, -0.05), (30, 30, 0.1), W.M['snow']); W.lamp_post(3.6, 25.0, 1, True, 0.6)
     W.box((0.8, 27.95, 17.0), (1.4, 0.05, 1.6), LETTERWIN); hl = W.plight((0.8, 27.3, 17.0), 60, (1, 0.6, 0.3), 0.5)
-    key_emit(LETTERWIN, [(sc.frame_start, 1.3), (F(37.0), 1.3), (F(37.0) + 3, 0.0)]); key_energy(hl, [(sc.frame_start, 60), (F(37.0) + 2, 0)])
+    key_emit(LETTERWIN, [(sc.frame_start, 0.55), (F(37.0), 0.55), (F(37.0) + 3, 0.0)]); key_energy(hl, [(sc.frame_start, 60), (F(37.0) + 2, 0)])
     W.scarf([(1.4, 27.75, 16.0), (1.5, 27.7, 15.5), (1.42, 27.72, 15.0), (1.55, 27.7, 14.5)], r=0.09)
     lt = W.letter((0, 0, 0)); lt.scale = tuple(v * 1.8 for v in lt.scale)
     lt.location = (0.8, 27.86, 16.9); lt.rotation_euler = (math.radians(90), 0, 0.1); lt.keyframe_insert("location", frame=F(37.3)); lt.keyframe_insert("rotation_euler", frame=F(37.3))
     lt.location = (1.0, 27.4, 13.0); lt.rotation_euler = (math.radians(140), 0.6, 0.9); lt.keyframe_insert("location", frame=F1 + HND); lt.keyframe_insert("rotation_euler", frame=F1 + HND)
-    r_, a_ = lead_anim((0.5, 24.2, 0.0), 0, 'idle', emo={'neck': -30, 'head': -22}, rim=0)
+    r_, a_ = lead_anim((0.5, 23.0, 0.0), 0, 'idle', emo={'neck': -30, 'head': -22}, rim=0)
     emo_keys(a_, [(F0, {'neck': ('X', 0), 'head': ('X', 0)}), (F(37.2), {'neck': ('X', 0), 'head': ('X', 0)}), (F(38.2), {'neck': ('X', 34), 'head': ('X', 26)})])
-    cam_anim([(F0, (-0.4, 21.6, 0.7), (0.8, 27.9, 13.5), 22), (F1, (-0.2, 22.2, 0.8), (0.8, 27.9, 12.5), 24)])
-    FOCUS_SET = True
+    cam_anim([(F0, (-0.3, 20.5, 0.4), (0.8, 27.9, 6.6), 14), (F1, (-0.2, 20.9, 0.45), (0.8, 27.9, 6.4), 15)])
     snow((0.5, 24, 0), (4, 5), (0, 16), 1100)
 elif S == 15:   # من ندارم دیگر — the street lamps die one by one toward him
     setup(warm=0.5, haze=0.012); W.moon((-25, 160, 55), 6)
@@ -466,9 +465,9 @@ elif S == 17:   # سرد و خاموش — outside: the lit night bus slides thr
     parts = [W.box((-1.6, 0, 1.7), (2.6, 12, 2.8), BUSX)]
     for y in range(-5, 6, 2): parts.append(W.box((-0.28, y, 2.1), (0.03, 1.5, 0.9), BWIN))
     SIL = W.mat("sil", (0.008, 0.008, 0.01))
-    for yy, hh in ((-3.2, 0.5), (1.1, 0.55), (3.0, 0.45)):
-        parts.append(W.sph((-0.32, yy, 1.95 + hh * 0.5), 0.13, SIL, (1, 1, 1.15), 10))
-        parts.append(W.box((-0.32, yy, 1.75), (0.06, 0.42, 0.35), SIL))
+    for yy in (-3.1, 1.0, 2.9):
+        parts.append(W.sph((-0.34, yy, 2.28), 0.17, SIL, (1, 1, 1.2), 12))
+        parts.append(W.box((-0.34, yy, 1.85), (0.06, 0.62, 0.42), SIL))
     for p in parts: p.parent = bus
     W.plight((-1.6, 0, 3.2), 0, (0.6, 0.9, 1), 0.5)
     for sgn in (-1, 1):
@@ -483,7 +482,8 @@ elif S == 18:   # هرگز — the red scarf half buried; snow covers it; his bo
     setup(warm=0.25, haze=0.01); W.city(n=3, warm=0.25, warm_p=0.1)
     W.scarf([(-0.45, 30.3, 0.215), (-0.25, 30.36, 0.22), (-0.05, 30.32, 0.215), (0.15, 30.4, 0.22), (0.32, 30.52, 0.215), (0.42, 30.7, 0.22), (0.5, 30.9, 0.215)], r=0.065)
     cover = W.box((0.1, 30.5, 0.17), (1.4, 1.4, 0.04), W.M['snow'])
-    cover.keyframe_insert("location", frame=F0); cover.location.z = 0.252; cover.keyframe_insert("location", frame=F1)
+    for o_ in [o for o in sc.objects if o.name.startswith('scarf')]: o_.location.z += 0.035
+    cover.location.z = 0.15; cover.keyframe_insert("location", frame=F0); cover.location.z = 0.262; cover.keyframe_insert("location", frame=F1)
     lead_anim((0.05, 29.75, 0.2), 0, 'idle', case=False, emo={'neck': 28, 'head': 20}, rim=0)
     W.plight((0.2, 30.4, 1.6), 3, (0.6, 0.85, 1.0), 0.6)
     cam_anim([(F0, (0.1, 31.2, 1.7), (0.05, 30.3, 0.15), 28), (F1, (0.1, 31.05, 1.35), (0.05, 30.3, 0.15), 32)])
@@ -539,7 +539,7 @@ elif S in (19, 20, 21):   # باور نکنم / عهد و پیمان ما / شد
         sh = g.matrix_world @ Vector((0, -0.06, 0.15))
         cam_anim([(F0, tuple(sh + Vector((-0.55, 0.85, 0.32))), tuple(sh + Vector((0.0, 0, 0.02))), 42),
                   (F1, tuple(sh + Vector((-0.42, 0.8, 0.24))), tuple(sh + Vector((0.06, 0, 0.0))), 46)])
-        snow((gc.x, gc.y + 0.4, top - 0.2), (1.2, 1.2), (0, 2.2), 380, big=0.5)
+        snow((gc.x - 0.2, gc.y - 0.5, top - 0.2), (1.2, 0.7), (0, 2.2), 300, big=0.5)
     else:          # crane up and away while he keeps playing; snow spiral
         W.plight((PL[0] + 0.9, PL[1] + 1.6, top + 1.4), 16, (1.0, 0.62, 0.3), 0.6)
         sw = snow((PL[0], PL[1], top), (1.8, 1.8), (0, 2.4), 240, fall=0.2, drift=0.0, big=1.2)

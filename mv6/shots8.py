@@ -19,7 +19,7 @@ if SHOT == 21: F1 = F(59.05)
 sc.frame_start, sc.frame_end = max(1, F0 - HND), F1 + HND
 sc.render.fps = FPS
 ROOTS = []
-DOF_F = 2.4; FOCUS = None
+DOF_F = float(os.environ.get("DOFF", "2.4")); FOCUS = None
 if STILL == 'mid': STILL = (F0 + F1) // 2
 elif STILL: STILL = int(STILL)
 # ---------------- helpers
@@ -506,7 +506,7 @@ elif S in (19, 20, 21):   # باور نکنم / عهد و پیمان ما / شد
     def offs(ch, st):
         if (ch, st) not in cache:
             r_, l_, lf_, _ = GT.solve(arm, g, CH, fret=2.5, strum=st, chord=ch)
-            cache[(ch, st)] = (r_, l_, lf_)
+            cache[(ch, st)] = (r_ + 0.006, l_ + 0.004, lf_, GT.kw_rc[0] * 0.95)
         return cache[(ch, st)]
     keys = []; last = -9; d = 1
     for t in ON:
@@ -518,13 +518,16 @@ elif S in (19, 20, 21):   # باور نکنم / عهد و پیمان ما / شد
     for f, st in keys:
         if f in done or f < sc.frame_start - 2 or f > sc.frame_end + 2: continue
         done.add(f); t = (f - 1) / FPS; ch = chord_at(t)
-        r_, l_, lf_ = offs(ch, st)
+        r_, l_, lf_, rc_ = offs(ch, st)
         br = 2.2 * math.sin(2 * math.pi * t / 3.6)
-        GT.hold(arm, g, CH, fret=2.5, strum=st, chord=ch, breathe=br, r_out=r_, l_out=l_, lifts=lf_,
+        GT.hold(arm, g, CH, fret=2.5, strum=st, chord=ch, breathe=br, r_out=r_, l_out=l_, lifts=lf_, rcurl=rc_,
                 extra=(('rot', 'head', 'X', 3 * math.sin(2 * math.pi * t / 0.88)),))
         GT.key_all(arm, f)
     sc.frame_set(keys[len(keys) // 2][0]); w_, c_, pp = GT.penetration(arm, g); print("GTR_PEN", S, round(w_ * 1000, 1), c_, pp)
     gc = g.matrix_world @ Vector((0, 0, 0.12))
+    bpy.ops.object.light_add(type='AREA', location=tuple(gc + Vector((0.35, 1.1, 0.7)))); al = bpy.context.object
+    al.data.energy = 9 if S != 21 else 14; al.data.size = 0.8; al.data.color = (1.0, 0.66, 0.36)
+    al.rotation_euler = (gc - al.location).to_track_quat('-Z', 'Y').to_euler(); al.visible_camera = False
     if S == 19:   # 3/4 front, slow push in: whole figure, hands readable
         W.plight((PL[0] + 0.9, PL[1] + 1.6, top + 1.4), 18, (1.0, 0.62, 0.3), 0.6)      # warm key from the city
         W.plight((PL[0] - 1.0, PL[1] - 0.8, top + 1.8), 10, (0.55, 0.75, 1.0), 0.8)     # cold rim
@@ -556,7 +559,7 @@ for ob in sc.objects:
 W.finalize()
 sc.render.image_settings.file_format = 'PNG'
 if STILL:
-    sc.frame_set(STILL); sc.render.filepath = os.path.join(OUT, f"still_{SHOT:02d}_{STILL:04d}.png")
+    sc.frame_set(STILL); sc.render.filepath = os.path.join(OUT, f"still_{SHOT:02d}_{STILL:04d}.png"); dg_=bpy.context.evaluated_depsgraph_get(); cm=sc.camera.matrix_world; dv=(cm.to_3x3()@Vector((0,0,-1))).normalized(); hit=sc.ray_cast(dg_, cm.translation, dv); [print("SC", n, tuple(round(x,3) for x in arm.pose.bones[n].matrix.to_scale()), tuple(round(x,3) for x in bpy.data.objects[n+"_g"].matrix_world.to_scale())) for n in ("thumb_01_R","thumb_02_R","thumb_03_R","index_01_R")] if S in (19,20,21) else None; print("HIT", hit[0], hit[4].name if hit[4] else None, round((hit[1]-cm.translation).length,3) if hit[0] else None); print("CAM", tuple(round(c, 2) for c in sc.camera.matrix_world.translation), sc.camera.data.lens, sc.camera.data.dof.focus_distance)
     bpy.ops.render.render(write_still=True)
 else:
     sc.render.filepath = os.path.join(OUT, "####")

@@ -317,7 +317,10 @@ def hold(arm, g, CH, fret=2.5, strum=0.0, chord=0, breathe=0.0, extra=(), r_out=
     up_side = -side_dn.x
     s = max(-1, min(1, strum))
     wrist_R = G(g, (up_side * (0.10 + 0.06 * s), -0.085 - r_out, 0.17 - 0.03 * s))
-    two_bone(arm, 'upperarm_R', 'forearm_R', wrist_R, G(g, (up_side * 0.30, -0.16, 0.02)))
+    pole_R = G(g, (up_side * 0.30, -0.16, 0.02))
+    if os.environ.get('LEADGLB'):   # elbow drops beside the body and rests on the upper bout, not winged out
+        pole_R = G(g, (up_side * 0.40, 0.06, 0.12))
+    two_bone(arm, 'upperarm_R', 'forearm_R', wrist_R, pole_R)
     _aim_world(arm, 'hand_R', G(g, (up_side * (-0.10 + 0.04 * s), SY - 0.03 - r_out, 0.14 - 0.03 * s)))
     roll_knuckles(arm, 'R', gdir(g, (0, 0, 1)))
     A0 = {'index': (38, 72, 95), 'middle': (52, 98, 125), 'ring': (60, 108, 135), 'pinky': (68, 116, 142)}

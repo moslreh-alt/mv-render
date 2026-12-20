@@ -505,7 +505,34 @@ elif S in (19, 20, 21):   # باور نکنم / عهد و پیمان ما / شد
     for k in range(9):   # the city behind the roof, so it is never an empty wall of sky
         W.facade(-26 + k * 6.5 + rb.uniform(-1, 1), -24 - rb.uniform(0, 14), 6, 8, rb.choice((24, 33, 42, 51)), 1, 0.3)
     root, arm = lead_anim(PL, 0, None, case=False, emo=None)
-    GT.base_pose(arm, CH); g = GT.build_guitar(sc); GT.place_guitar(arm, g)
+    GT.base_pose(arm, CH)
+    if os.environ.get('LEADGLB'):
+        # sit ON the snowy ledge: lift the figure until no part of the seat sinks below the ledge surface
+        bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+        body = GT.body_mesh(arm)
+        for o in sc.objects:
+            if o.parent == arm or o is body: o.hide_viewport = True
+        dg.update()
+        def surf(x, y):
+            hit = sc.ray_cast(bpy.context.evaluated_depsgraph_get(), Vector((x, y, top + 3)), Vector((0, 0, -1)))
+            return hit[1].z if hit[0] else -99
+        sx = PL[0] + 0.7
+        ztop = top; edge = -2 + 9 / 2 + 0.225     # parapet snow cap (world6.rooftop): top surface z, front edge y
+        for o in sc.objects:
+            if o.parent == arm or o is body: o.hide_viewport = False
+        bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+        ev = body.evaluated_get(dg); me = ev.to_mesh(); Mw = ev.matrix_world
+        gi = {g_.index for g_ in body.vertex_groups if g_.name in ('hips', 'thigh_L', 'thigh_R', 'spine')}
+        okv = [sum(g_.weight for g_ in v.groups if g_.group in gi) > 0.5 for v in body.data.vertices]
+        P_ = [(Mw @ v.co) for v in me.vertices if okv[v.index]]
+        P_ = [p for p in P_ if p.y < edge - 0.015]
+        zs = [p.z for p in P_]
+        if zs: print('SEATDBG', round(min(zs) - ztop, 3), round(min(p.y for p in P_), 3), round(max(p.y for p in P_), 3), len(P_))
+        ev.to_mesh_clear()
+        lift = max(0.0, ztop + 0.012 - min(zs)) if zs else 0.0
+        print('SEAT', round(ztop, 3), round(edge - PL[1], 3), round(lift, 3))
+        root.location.z += lift; bpy.context.view_layer.update()
+    g = GT.build_guitar(sc); GT.place_guitar(arm, g)
     ON = [t for t in json.load(open(os.path.join(HERE, 'onsets8.json')))['onsets'] if B[S - 1] - 0.4 < t < (59.3 if S == 21 else B[S] + 0.4)]
     BEATS = json.load(open(os.path.join(HERE, 'onsets8.json')))['beats']
     def chord_at(t):

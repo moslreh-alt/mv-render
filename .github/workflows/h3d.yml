@@ -1,0 +1,19 @@
+name: h3d
+on:
+  workflow_dispatch:
+    inputs:
+      space: {default: 'tencent/Hunyuan3D-2'}
+      img: {default: 'char3d/char_apose.png'}
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q gradio_client
+      - run: |
+          mkdir out; cd out
+          for i in 1 2 3; do python3 ../char3d/h3d.py "${{ inputs.space }}" ../${{ inputs.img }} && break; sleep 30; done
+          ls -la
+      - uses: actions/upload-artifact@v4
+        with: {name: h3d, path: out/}

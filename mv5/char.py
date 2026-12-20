@@ -4,6 +4,7 @@ from mathutils import Vector, Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GLB = HERE + '/char/walker_nt.glb'
+AIG = os.environ.get('LEADGLB')   # AI-made character (Hunyuan3D mesh rigged to the walker skeleton, mv6/char3d/fit_ai.py)
 
 def _mat(name, rgb, rough=0.85, sheen=0.0):
     m = bpy.data.materials.get(name)
@@ -59,7 +60,7 @@ POSES = {
 def add_lead(sc, loc, face_deg, pose='stand', action=None, act_frames=None, scale=1.0, name='lead'):
     """face_deg: direction the figure faces, degrees from +Y toward -X (0 = facing +Y, away from a camera behind at -Y)."""
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=GLB)
+    bpy.ops.import_scene.gltf(filepath=AIG or GLB)
     new = [o for o in bpy.data.objects if o not in before]
     arm = next(o for o in new if o.type == 'ARMATURE')
     body = next(o for o in new if o.type == 'MESH' and len(o.data.vertices) > 1000)
@@ -81,35 +82,54 @@ def add_lead(sc, loc, face_deg, pose='stand', action=None, act_frames=None, scal
         elif c.z > 0.11: k = 1
         else: k = 2
         p.material_index = k
-    # ---- hood: open-front shell, parented to head bone
-    # v7 hood: bigger, peaked at the back, folds, a drape that falls onto the shoulders, dark lining
-    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=36, v_segments=24, radius=1.0)
-    for v in bm.verts:
-        x, y, z = v.co
-        sx, sy, sz = 0.138, 0.165, 0.172
-        fl = 1.0 + max(0.0, -z - 0.35) * 1.1            # flare below the jaw
-        px, py, pz = x * sx * fl, y * sy * fl - 0.006, z * sz * (1.12 if z < 0 else 1.0)
-        py += 0.03 * max(0.0, y) * max(0.0, z) ** 1.5     # peak at back-top
-        pz += 0.012 * max(0.0, y) * max(0.0, z)
-        fold = 0.005 * math.sin(11 * math.atan2(x, z + 1e-6) + 6 * y) + 0.003 * math.sin(17 * y + 5 * x)
-        n = Vector((px, py, pz)).normalized()
-        v.co = Vector((px, py, pz)) + n * fold
-    kill = [f for f in bm.faces if f.calc_center_median().y < -0.112 and f.calc_center_median().z > -0.115]
-    bmesh.ops.delete(bm, geom=kill, context='FACES')
-    kill = [f for f in bm.faces if f.calc_center_median().z < -0.205]
-    bmesh.ops.delete(bm, geom=kill, context='FACES')
-    me = bpy.data.meshes.new('hood'); bm.to_mesh(me); bm.free()
-    hood = bpy.data.objects.new('hood', me); sc.collection.objects.link(hood)
-    for pg in me.polygons: pg.use_smooth = True
-    sol = hood.modifiers.new('s', 'SOLIDIFY'); sol.thickness = 0.022; sol.material_offset = 1; sol.material_offset_rim = 1
-    hood.modifiers.new('ss', 'SUBSURF').levels = 1
-    me.materials.append(M[0]); me.materials.append(_mat('hoodin', (0.004, 0.004, 0.005), 1.0))
-    hood.parent = arm; hood.parent_type = 'BONE'; hood.parent_bone = 'head'
-    bpy.context.view_layer.update()
-    hb = arm.data.bones['head']
-    # place in armature space around head centre, then keep relative to bone
-    target = Matrix.Translation(Vector((0, 0.01, 1.665)))
-    hood.matrix_world = arm.matrix_world @ target
+    if AIG:   # AI mesh: its own hood, gloves and boots; recolour by rest-pose region
+        MA = [_mat('hoodie', (0.045, 0.034, 0.03), 0.92, 0.15), _mat('jeans', (0.03, 0.032, 0.042), 0.8),
+              _mat('boot', (0.30, 0.21, 0.13), 0.75), _mat('aiglove', (0.02, 0.02, 0.022), 0.95), _mat('shadowface', (0.004, 0.004, 0.004), 1.0)]
+        body.data.materials.clear()
+        for m in MA: body.data.materials.append(m)
+        hy = min((sum((vs[i].co for i in p.vertices), Vector()) / len(p.vertices)).y for p in body.data.polygons
+                 if (sum((vs[i].co for i in p.vertices), Vector()) / len(p.vertices)).z > 1.5)
+        hg = {g.index for g in body.vertex_groups if g.name.startswith(('hand_', 'thumb', 'index', 'middle', 'ring', 'pinky'))}
+        vw = [sum(g.weight for g in v.groups if g.group in hg) for v in vs]
+        handw = [sum(vw[i] for i in p.vertices) / len(p.vertices) for p in body.data.polygons]
+        for p in body.data.polygons:
+            c = sum((vs[i].co for i in p.vertices), Vector()) / len(p.vertices)
+            if 1.46 < c.z < 1.74 and abs(c.x) < 0.105 and c.y > hy + 0.022: k = 4
+            elif handw[p.index] > 0.5: k = 3
+            elif c.z > 0.86: k = 0
+            elif c.z > 0.13: k = 1
+            else: k = 2
+            p.material_index = k
+    else:
+        # ---- hood: open-front shell, parented to head bone
+        # v7 hood: bigger, peaked at the back, folds, a drape that falls onto the shoulders, dark lining
+        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=36, v_segments=24, radius=1.0)
+        for v in bm.verts:
+            x, y, z = v.co
+            sx, sy, sz = 0.138, 0.165, 0.172
+            fl = 1.0 + max(0.0, -z - 0.35) * 1.1            # flare below the jaw
+            px, py, pz = x * sx * fl, y * sy * fl - 0.006, z * sz * (1.12 if z < 0 else 1.0)
+            py += 0.03 * max(0.0, y) * max(0.0, z) ** 1.5     # peak at back-top
+            pz += 0.012 * max(0.0, y) * max(0.0, z)
+            fold = 0.005 * math.sin(11 * math.atan2(x, z + 1e-6) + 6 * y) + 0.003 * math.sin(17 * y + 5 * x)
+            n = Vector((px, py, pz)).normalized()
+            v.co = Vector((px, py, pz)) + n * fold
+        kill = [f for f in bm.faces if f.calc_center_median().y < -0.112 and f.calc_center_median().z > -0.115]
+        bmesh.ops.delete(bm, geom=kill, context='FACES')
+        kill = [f for f in bm.faces if f.calc_center_median().z < -0.205]
+        bmesh.ops.delete(bm, geom=kill, context='FACES')
+        me = bpy.data.meshes.new('hood'); bm.to_mesh(me); bm.free()
+        hood = bpy.data.objects.new('hood', me); sc.collection.objects.link(hood)
+        for pg in me.polygons: pg.use_smooth = True
+        sol = hood.modifiers.new('s', 'SOLIDIFY'); sol.thickness = 0.022; sol.material_offset = 1; sol.material_offset_rim = 1
+        hood.modifiers.new('ss', 'SUBSURF').levels = 1
+        me.materials.append(M[0]); me.materials.append(_mat('hoodin', (0.004, 0.004, 0.005), 1.0))
+        hood.parent = arm; hood.parent_type = 'BONE'; hood.parent_bone = 'head'
+        bpy.context.view_layer.update()
+        hb = arm.data.bones['head']
+        # place in armature space around head centre, then keep relative to bone
+        target = Matrix.Translation(Vector((0, 0.01, 1.665)))
+        hood.matrix_world = arm.matrix_world @ target
     # ---- pose / action
     if arm.animation_data: arm.animation_data.action = None
     if action:
